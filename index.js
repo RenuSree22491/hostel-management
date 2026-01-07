@@ -1,44 +1,36 @@
+// ================= IMPORTS =================
 const express = require("express");
 const mongoose = require("mongoose");
+const cors = require("cors");
 
+// ================= APP =================
 const app = express();
-const PORT = 3000;
+const PORT = process.env.PORT || 3000;
 
-// 👇 VERY IMPORTANT (without this POST will fail)
+// ================= MIDDLEWARE =================
+app.use(cors());                 // ⭐ CORS FIX (VERY IMPORTANT)
 app.use(express.json());
-app.use(express.static("public"));
 
-
-// MongoDB connection
+// ================= MONGODB CONNECTION =================
 mongoose
-  .connect("mongodb://127.0.0.1:27017/hostel_db")
+  .connect(process.env.MONGO_URI)
   .then(() => console.log("MongoDB connected"))
   .catch((err) => console.log(err));
 
-// Student Schema
+// ================= SCHEMA & MODEL =================
 const studentSchema = new mongoose.Schema({
   name: String,
   age: Number,
   department: String,
 });
 
-// Student Model
 const Student = mongoose.model("Student", studentSchema);
 
-// TEST route (to check server)
-app.get("/", (req, res) => {
-  res.send("Server is running");
-});
+// ================= ROUTES =================
 
-// CREATE student (POST)
-app.post("/students", async (req, res) => {
-  try {
-    const student = new Student(req.body);
-    await student.save();
-    res.status(201).json(student);
-  } catch (error) {
-    res.status(500).json({ error: error.message });
-  }
+// Test route (optional but useful)
+app.get("/", (req, res) => {
+  res.send("Backend is running");
 });
 
 // GET all students
@@ -47,23 +39,21 @@ app.get("/students", async (req, res) => {
   res.json(students);
 });
 
-// UPDATE student
-app.put("/students/:id", async (req, res) => {
-  const updated = await Student.findByIdAndUpdate(
-    req.params.id,
-    req.body,
-    { new: true }
-  );
-  res.json(updated);
+// ADD a student
+app.post("/students", async (req, res) => {
+  const { name, age, department } = req.body;
+
+  const newStudent = new Student({
+    name,
+    age,
+    department,
+  });
+
+  await newStudent.save();
+  res.json(newStudent);
 });
 
-// DELETE student
-app.delete("/students/:id", async (req, res) => {
-  await Student.findByIdAndDelete(req.params.id);
-  res.json({ message: "Student deleted" });
-});
-
-// Start server
+// ================= START SERVER =================
 app.listen(PORT, () => {
-  console.log(`Server running at http://localhost:${PORT}`);
+  console.log(`Server running on port ${PORT}`);
 });

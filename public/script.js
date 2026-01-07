@@ -1,45 +1,46 @@
-const apiUrl = "http://localhost:3000/students";
+const API_URL = "https://hostel-management-production-a046.up.railway.app";
 
-// Load students when page opens
-window.onload = loadStudents;
+// Load students when page loads
+window.onload = getStudents;
 
-// Add student
-async function addStudent() {
+function addStudent() {
   const name = document.getElementById("name").value;
   const age = document.getElementById("age").value;
   const department = document.getElementById("department").value;
 
-  if (!name || !age || !department) {
-    alert("Fill all fields");
-    return;
-  }
-
-  await fetch(apiUrl, {
+  fetch(`${API_URL}/students`, {
     method: "POST",
     headers: {
       "Content-Type": "application/json",
     },
-    body: JSON.stringify({ name, age, department }),
-  });
-
-  document.getElementById("name").value = "";
-  document.getElementById("age").value = "";
-  document.getElementById("department").value = "";
-
-  loadStudents();
+    body: JSON.stringify({
+      name: name,
+      age: age,
+      department: department,
+    }),
+  })
+    .then((res) => res.json())
+    .then(() => {
+      getStudents();
+      document.getElementById("name").value = "";
+      document.getElementById("age").value = "";
+      document.getElementById("department").value = "";
+    })
+    .catch((err) => console.error(err));
 }
 
-// Get students
-async function loadStudents() {
-  const res = await fetch(apiUrl);
-  const students = await res.json();
+function getStudents() {
+  fetch(`${API_URL}/students`)
+    .then((res) => res.json())
+    .then((data) => {
+      const list = document.getElementById("students");
+      list.innerHTML = "";
 
-  const list = document.getElementById("students");
-  list.innerHTML = "";
-
-  students.forEach((s) => {
-    const li = document.createElement("li");
-    li.innerText = `${s.name} (${s.age}) - ${s.department}`;
-    list.appendChild(li);
-  });
+      data.forEach((student) => {
+        const li = document.createElement("li");
+        li.textContent = `${student.name} - ${student.age} - ${student.department}`;
+        list.appendChild(li);
+      });
+    })
+    .catch((err) => console.error(err));
 }
